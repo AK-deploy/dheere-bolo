@@ -4,48 +4,47 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Dheere Bolo</title>
 <style>
-  :root{color-scheme:light dark}
-  body{margin:0;font:17px/1.4 -apple-system,system-ui,sans-serif;background:#161b33;color:#f6ecd4;min-height:100vh;display:flex;flex-direction:column;align-items:center}
-  main{box-sizing:border-box;width:min(460px,100%);padding:20px 18px 40px}
-  h1{font-size:26px;margin:6px 0 2px}.sub{opacity:.8;margin:0 0 16px}
-  .dial{border-radius:24px;padding:26px 16px;text-align:center;background:#20274a;transition:background .3s}
-  .dial.over{background:#a3261c}.dial.ok{background:#1f5a3a}
-  .speed{font-size:104px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
-  .unit{opacity:.8}.limit{margin-top:10px;font-size:19px}
-  .say{font-size:30px;font-weight:800;margin-top:10px;min-height:38px}
-  button,select{font:inherit;border-radius:14px;border:0;padding:14px 16px;width:100%;margin-top:12px}
-  button{background:#f2b95c;color:#1c1c22;font-weight:700}button[disabled]{opacity:.4}
-  button.quiet{background:#2c3562;color:#f6ecd4;font-weight:500}
-  select{background:#2c3562;color:#f6ecd4}
-  .row{display:flex;gap:10px}.row>*{flex:1}
-  .note{font-size:14px;opacity:.75;margin-top:14px}
-  .stat{font-size:15px;opacity:.9;margin-top:10px;font-variant-numeric:tabular-nums}
-  a{color:#f2b95c}
+  :root{color-scheme:dark}
+  *{box-sizing:border-box}
+  body{margin:0;font:17px/1.35 -apple-system,system-ui,sans-serif;background:#161b33;color:#f6ecd4;min-height:100vh;min-height:100dvh;display:flex;justify-content:center}
+  main{width:min(440px,100%);padding:16px 16px 22px;display:flex;flex-direction:column;gap:12px}
+  .bus{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;opacity:.85}
+  .bus b{font-size:17px;letter-spacing:.5px}
+  .dial{flex:1;min-height:300px;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#20274a;transition:background .35s}
+  .dial.ok{background:#1f5a3a}.dial.over{background:#a3261c}
+  .speed{font-size:min(42vw,170px);font-weight:800;line-height:.95;font-variant-numeric:tabular-nums;letter-spacing:-3px}
+  .unit{opacity:.8;font-size:16px}
+  .limit{margin-top:14px;border:2px solid currentColor;border-radius:99px;padding:3px 16px;font-weight:700}
+  .say{font-size:32px;font-weight:800;min-height:42px;margin-top:10px}
+  .roads{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .roads button{background:#2c3562;color:#f6ecd4;border:0;border-radius:14px;padding:10px 4px;font:inherit;font-size:14px;line-height:1.2}
+  .roads button b{display:block;font-size:20px}
+  .roads button[aria-pressed=true]{background:#f6ecd4;color:#161b33}
+  .go{font:inherit;font-weight:800;font-size:20px;border:0;border-radius:18px;padding:18px;background:#f2b95c;color:#1c1c22}
+  .go[disabled]{opacity:.4}.go[hidden]{display:none}
+  .foot{min-height:22px;text-align:center;font-size:14px;opacity:.8;font-variant-numeric:tabular-nums}
+  button:focus-visible{outline:3px solid #f2b95c;outline-offset:2px}
 </style>
 <main>
-  <h1>Dheere Bolo</h1>
-  <p class="sub">Bus <b id="bus">?</b> · is it going too fast?</p>
+  <div class="bus"><span>Dheere Bolo</span><b id="bus">?</b></div>
 
-  <div id="dial" class="dial">
+  <div id="dial" class="dial" aria-live="polite">
     <div class="speed" id="speed">--</div>
-    <div class="unit">km/h, from this phone's GPS</div>
-    <div class="limit">limit here: <b id="limitText">--</b> km/h</div>
+    <div class="unit">km/h</div>
+    <div class="limit">limit <span id="limitText">80</span></div>
     <div class="say" id="say"></div>
   </div>
 
-  <select id="road" aria-label="Kind of road">
-    <option value="80">Highway, undivided or 4-lane (limit used: 80)</option>
-    <option value="100">Expressway (limit used: 100)</option>
-    <option value="60">Inside a town or village (limit used: 60)</option>
-  </select>
+  <div class="roads" id="roads" role="group" aria-label="Road">
+    <button data-limit="80" aria-pressed="true"><b>80</b>Highway</button>
+    <button data-limit="100" aria-pressed="false"><b>100</b>Expressway</button>
+    <button data-limit="60" aria-pressed="false"><b>60</b>Town</button>
+  </div>
 
-  <button id="start">Start watching the speed</button>
-  <button id="report" disabled>Report this ride</button>
-  <div class="row"><button class="quiet" id="export">Download my ride (JSON)</button><a href="scorecard.html" style="display:block;text-align:center;padding:14px 0;margin-top:12px">Operator scorecard</a></div>
+  <button class="go" id="start">Start</button>
+  <button class="go" id="report" hidden disabled>Report</button>
 
-  <div class="stat" id="stat">not started</div>
-  <div class="stat" id="result" role="status"></div>
-  <p class="note">Your location is read only while this page is open and only after you allow it. Nothing leaves this phone until you press “Report this ride”, or download or share the ride yourself. A report sends the ride’s GPS points to the server to work out the totals; the server keeps the bus number, the speed limit used, the time and the distance, speed and reading-count totals, not the route and not who sent it. Limits in this first version are a placeholder per road kind, chosen by hand: check them against the notified limits for buses in your state.</p>
+  <div class="foot" id="stat">Nothing leaves this phone until you report.</div>
 </main>
 <script src="ride.js"></script>
 <script>
@@ -54,8 +53,8 @@
   const bus = (q.get('bus') || 'unknown').slice(0, 20);
   const $ = (id) => document.getElementById(id);
   $('bus').textContent = bus;
-  const ride = new Ride({ bus, limit: Number($('road').value) });
-  let watch = null, sent = false;
+  const ride = new Ride({ bus, limit: 80 });
+  let watching = false, sent = false, note = '';
   const draw = () => {
     const s = ride.summary();
     $('limitText').textContent = ride.limit;
@@ -63,16 +62,23 @@
     $('dial').className = 'dial ' + (s.lastKmh === null ? '' : s.overNow ? 'over' : 'ok');
     $('say').textContent = s.overForS >= 30 ? 'Dheere bolo!' : '';
     $('report').disabled = sent || s.goodFixes < 5;
-    $('stat').textContent = watch === null ? 'not started'
-      : `${s.goodFixes} good readings, ${s.badFixes} thrown away (weak GPS) · ${s.km.toFixed(2)} km, ${s.kmOver.toFixed(2)} km over the limit · top ${Math.round(s.maxKmh)} km/h`;
+    if (note) $('stat').textContent = note;
+    else if (watching) {
+      $('stat').textContent = s.goodFixes === 0 ? 'Finding GPS…'
+        : `${s.km.toFixed(1)} km · ${s.kmOver.toFixed(1)} over · top ${Math.round(s.maxKmh)}` + (s.badFixes ? ` · ${s.badFixes} weak` : '');
+    }
   };
-  $('road').onchange = () => { ride.limit = Number($('road').value); draw(); };
+  $('roads').onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    for (const x of $('roads').children) x.setAttribute('aria-pressed', String(x === b));
+    ride.limit = Number(b.dataset.limit); draw();
+  };
   $('start').onclick = () => {
-    if (!navigator.geolocation) { $('stat').textContent = 'This phone has no GPS access in the browser.'; return; }
-    $('start').disabled = true;
-    watch = navigator.geolocation.watchPosition(
+    if (!navigator.geolocation) { note = 'No GPS in this browser.'; draw(); return; }
+    watching = true; $('start').hidden = true; $('report').hidden = false;
+    navigator.geolocation.watchPosition(
       (p) => { ride.push({ t: p.timestamp, lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, speed: p.coords.speed }); draw(); },
-      (e) => { $('stat').textContent = 'No reading: ' + e.message; },
+      (e) => { note = e.code === 1 ? 'Allow location to see the speed.' : 'No GPS reading yet.'; draw(); note = ''; },
       { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 },
     );
     draw();
@@ -96,20 +102,13 @@
     } catch { return false; }
   };
   $('report').onclick = async () => {
-    sent = true; $('report').disabled = true;
+    sent = true; $('report').disabled = true; note = 'Sending…'; draw();
     save();
-    const r = ride.report();
-    const text = `Dheere Bolo report. Bus ${r.bus}, ${new Date(r.from).toLocaleString()}. ${r.kmOver.toFixed(2)} of ${r.km.toFixed(2)} km above ${r.limit} km/h, top ${Math.round(r.maxKmh)} km/h. ${r.goodFixes} GPS readings.`;
-    const sending = send(r); // start now: the share sheet can stay open for long
-    if (navigator.share) { try { await navigator.share({ title: 'Dheere Bolo', text }); } catch {} }
-    const ok = await sending;
+    const ok = await send(ride.report());
     sent = ok; // one report per ride on the server; a failed send can be tried again
-    $('result').textContent = (ok ? "Sent to the operator's scorecard. " : 'Saved on this phone only. ') + text;
-    $('report').disabled = sent;
-  };
-  $('export').onclick = () => {
-    const blob = new Blob([JSON.stringify(ride.report(), null, 1)], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `dheere-bolo-${bus}-${Date.now()}.json`; a.click();
+    note = ok ? 'Sent ✓' : 'Saved on this phone. Tap to try again.';
+    $('report').textContent = ok ? 'Reported' : 'Report';
+    draw();
   };
   draw();
 })();

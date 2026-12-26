@@ -2,61 +2,42 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dheere Bolo: operator scorecard</title>
+<title>Dheere Bolo: scorecard</title>
 <style>
+  *{box-sizing:border-box}
   body{margin:0;font:16px/1.4 -apple-system,system-ui,sans-serif;background:#fffaf1;color:#1c1c22}
-  main{max-width:820px;margin:0 auto;padding:22px 18px 50px}
-  h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:22px 0 6px}p{margin:6px 0 14px;color:#555}
-  table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
-  th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #e2d3b8}
-  .bar{height:10px;border-radius:5px;background:#e9dfcc;overflow:hidden;min-width:120px}.bar i{display:block;height:100%;background:#b4491a}
-  input{margin:8px 0 18px}.empty{padding:30px 0;color:#777}
+  main{max-width:860px;margin:0 auto;padding:26px 18px 50px}
+  header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:18px}
+  h1{font-size:30px;margin:0;letter-spacing:-.5px}
+  .since{font-size:13px;color:#7a7468;font-variant-numeric:tabular-nums}
+  .row{display:grid;grid-template-columns:minmax(110px,1.3fr) 2.4fr 64px 64px 56px;gap:12px;align-items:center;padding:14px 4px;border-bottom:1px solid #e8dcc6;font-variant-numeric:tabular-nums}
+  .row.head{font-size:12px;color:#7a7468;padding:6px 4px;border-bottom:2px solid #1c1c22}
+  .bus{font-weight:800;font-size:18px;letter-spacing:.3px}
+  .bar{height:14px;border-radius:7px;background:#eadfca;overflow:hidden;position:relative}
+  .bar i{display:block;height:100%;background:#a3261c;border-radius:7px}
+  .pct{font-weight:800;font-size:18px;text-align:right}
+  .num{text-align:right}
+  .empty{padding:60px 0;text-align:center;color:#7a7468;font-size:18px}
+  @media (max-width:520px){.row{grid-template-columns:1.2fr 1.6fr 54px 48px}.row .rides{display:none}}
 </style>
 <main>
-  <h1>Operator scorecard</h1>
-  <p>Worst bus first.</p>
-  <section id="shared" hidden>
-    <h2 id="sharedTitle"></h2>
-    <div id="sharedOut"></div>
-  </section>
-  <h2>This device only</h2>
-  <p>Rides reported from this device, plus any ride files you add.</p>
-  <input id="files" type="file" accept="application/json" multiple aria-label="Add ride files">
-  <div id="out"></div>
+  <header><h1>Scorecard</h1><span class="since" id="since"></span></header>
+  <div id="out" aria-live="polite"></div>
 </main>
 <script>
-(() => {
-  let rides = JSON.parse(localStorage.getItem('dheere-bolo-reports') || '[]');
+(async () => {
   const out = document.getElementById('out');
-  function draw() {
-    if (!rides.length) { out.innerHTML = '<div class="empty">No rides yet. Open the passenger page, ride, and press “Report this ride”.</div>'; return; }
-    const by = {};
-    for (const r of rides) {
-      const b = (by[r.bus] ??= { bus: r.bus, rides: 0, km: 0, kmOver: 0, max: 0, bad: 0, good: 0 });
-      b.rides++; b.km += r.km; b.kmOver += r.kmOver; b.max = Math.max(b.max, r.maxKmh); b.bad += r.badFixes; b.good += r.goodFixes;
-    }
-    const rows = Object.values(by).sort((a, b) => b.kmOver / (b.km || 1) - a.kmOver / (a.km || 1));
-    out.innerHTML = '<table><tr><th>Bus</th><th>Rides</th><th>km seen</th><th>km over the limit</th><th>Share over</th><th>Top km/h</th><th>GPS readings thrown away</th></tr>' +
-      rows.map((b) => { const share = b.km ? (100 * b.kmOver) / b.km : 0; const lost = b.good + b.bad ? Math.round((100 * b.bad) / (b.good + b.bad)) : 0;
-        return `<tr><td><b>${String(b.bus).replace(/[<>&]/g, '')}</b></td><td>${b.rides}</td><td>${b.km.toFixed(1)}</td><td>${b.kmOver.toFixed(1)}</td><td><div class="bar"><i style="width:${share.toFixed(0)}%"></i></div>${share.toFixed(0)}%</td><td>${Math.round(b.max)}</td><td>${lost}%</td></tr>`; }).join('') + '</table>';
-  }
-  document.getElementById('files').onchange = async (e) => {
-    for (const f of e.target.files) { try { const r = JSON.parse(await f.text()); if (r && r.bus !== undefined && Array.isArray(r.trace)) rides.push(r); } catch {} }
-    draw();
-  };
-  draw();
-  // Shown only when the page is served by the server; on a static host it stays hidden.
-  fetch('/api/scorecard').then((res) => (res.ok ? res.json() : null)).then((data) => {
-    if (!data || !Array.isArray(data.buses)) return;
-    document.getElementById('sharedTitle').textContent =
-      `All reports sent to this server (since ${new Date(data.since).toLocaleString()}; the free server forgets them when it restarts)`;
-    document.getElementById('sharedOut').innerHTML = data.buses.length
-      ? '<table><tr><th>Bus</th><th>Rides</th><th>km seen</th><th>km over the limit</th><th>Share over</th><th>Top km/h</th></tr>' +
-        data.buses.map((b) => { const share = (100 * b.shareOver).toFixed(0);
-          return `<tr><td><b>${String(b.bus).replace(/[<>&]/g, '')}</b></td><td>${Number(b.rides)}</td><td>${b.km.toFixed(1)}</td><td>${b.kmOver.toFixed(1)}</td><td><div class="bar"><i style="width:${share}%"></i></div>${share}%</td><td>${Math.round(b.maxKmh)}</td></tr>`; }).join('') + '</table>'
-      : '<div class="empty">No reports sent yet.</div>';
-    document.getElementById('shared').hidden = false;
-  }).catch(() => {});
+  const safe = (s) => String(s).replace(/[<>&"]/g, '');
+  let data = null;
+  try { const r = await fetch('/api/scorecard'); if (r.ok) data = await r.json(); } catch {}
+  if (!data) { out.innerHTML = '<div class="empty">Scorecard needs the server.</div>'; return; }
+  document.getElementById('since').textContent = 'since ' + new Date(data.since).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  if (!data.buses.length) { out.innerHTML = '<div class="empty">No reports yet.</div>'; return; }
+  out.innerHTML = '<div class="row head"><span>Bus</span><span>Distance over the limit</span><span class="num">%</span><span class="num">Top km/h</span><span class="num rides">Rides</span></div>' +
+    data.buses.map((b) => {
+      const pct = Math.round(100 * b.shareOver);
+      return `<div class="row"><span class="bus">${safe(b.bus)}</span><span class="bar" title="${b.kmOver.toFixed(1)} of ${b.km.toFixed(1)} km"><i style="width:${pct}%"></i></span><span class="pct">${pct}</span><span class="num">${Math.round(b.maxKmh)}</span><span class="num rides">${b.rides}</span></div>`;
+    }).join('');
 })();
 </script>
 </html>
