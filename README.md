@@ -2,6 +2,16 @@
 
 A sticker and a QR code inside intercity buses. A passenger scans it, sees the bus's real speed on their own phone, and can report speeding with GPS proof.
 
+https://github.com/user-attachments/assets/e95f9d82-8310-4230-b294-984126c8d1da
+
+![The passenger page in five moments: pick the road, the speed, red over the limit, "Dheere bolo!" after 30 seconds, report sent](docs/phone.jpg)
+
+![The seat sticker and the operator's scorecard](docs/sticker-scorecard.jpg)
+
+![The home page](docs/home.jpg)
+
+The pictures are of the running pages, on a ride with simulated GPS. Live: https://dheere-bolo.onrender.com
+
 ## 1. Theme and problem
 
 Theme 1, Safer Speeds on Rural Roads and Highways (Road Safety Hackathon 2027, IIT Madras).
