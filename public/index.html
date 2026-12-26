@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dheere Bolo: is this bus too fast?</title>
+<meta name="description" content="Scan a sticker in the bus, see its speed from your phone's GPS, report it with proof.">
+<meta name="theme-color" content="#161b33">
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="hero wrap">
+  <p class="brand">Dheere Bolo <span lang="hi">धीरे बोलो</span></p>
+  <h1>The passengers already know the bus is speeding. <em>Give them proof.</em></h1>
+
+  <div class="stage">
+    <div class="readout" role="img" aria-label="Illustration: 96 kilometres per hour, limit 80">
+      <span class="speed">96</span>
+      <span class="unit">km/h</span>
+      <span class="limit">limit 80</span>
+    </div>
+    <div class="sticker">
+      <p class="ask">Is this bus too fast?</p>
+      <div class="scanrow">
+        <svg viewBox="0 0 80 80" aria-hidden="true" focusable="false">
+          <path class="frame" d="M3 22V3h19M58 3h19v19M77 58v19H58M22 77H3V58"/>
+          <path d="M14 14h20v20H14zm6 6v8h8v-8zM46 14h20v20H46zm6 6v8h8v-8zM14 46h20v20H14zm6 6v8h8v-8zM46 46h8v8h-8zM58 46h8v8h-8zM52 56h8v10h-8zM62 58h4v8h-4z" fill-rule="evenodd"/>
+        </svg>
+        <p class="go">Scan.<br>Speak up.</p>
+      </div>
+      <p class="hindi" lang="hi">धीरे बोलो</p>
+    </div>
+  </div>
+
+  <nav class="actions" aria-label="Try it">
+    <a class="btn primary" href="ride.html?bus=DEMO01">Try it on your phone</a>
+    <a class="btn" href="scorecard.html">Operator scorecard</a>
+    <a class="btn" href="sticker.html?bus=TS09Z1234">Print a sticker</a>
+  </nav>
+</header>
+
+<main id="main">
+<section class="band cream" aria-labelledby="problem">
+  <div class="wrap">
+    <h2 id="problem">The problem <small>India, 2024</small></h2>
+    <ul class="stats">
+      <li><strong>3,855</strong> bus occupants killed</li>
+      <li><strong>6,742</strong> pedestrians and two-wheeler riders killed by buses</li>
+      <li><strong>48,294</strong> deaths tagged over-speeding on National Highways</li>
+    </ul>
+    <p class="source">MoRTH, Road Accidents in India 2024, Tables 4.4, 4.5 (sum of 2,257 and 4,485) and 2.9</p>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="how">
+  <div class="wrap">
+    <h2 id="how">How it works</h2>
+    <ol class="steps">
+      <li><h3>Sticker</h3><p>On the seat-back. Bus number in a QR code.</p></li>
+      <li><h3>Scan</h3><p>A web page. No app, no account, no phone number.</p></li>
+      <li><h3>Watch</h3><p>Phone GPS: speed against limit. Over for 30&nbsp;s: red, “Dheere bolo”.</p></li>
+      <li><h3>Report</h3><p>One tap sends the ride. The scorecard gets bus, time and distance over the limit.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="band deep" aria-labelledby="why">
+  <div class="wrap">
+    <h2 id="why">Why it should work</h2>
+    <div class="why">
+      <p class="cut"><strong>½ to ⅔</strong> cut in insurance claims</p>
+      <div>
+        <ul class="list">
+          <li>Randomised trial, Kenyan minibuses</li>
+          <li>Stickers urging passengers to speak up</li>
+          <li class="cite">Habyarimana and Jack, <cite>Journal of Public Economics</cite>, 2011</li>
+        </ul>
+        <h3>New here</h3>
+        <ul class="list">
+          <li>Passenger: measured GPS proof</li>
+          <li>Operator: a number per route</li>
+        </ul>
+      </div>
+    </div>
+    <p class="caveat">Not yet shown in India. A depot trial is how to find out.</p>
+  </div>
+</section>
+
+<section class="band cream" aria-label="Privacy and status">
+  <div class="wrap two">
+    <div>
+      <h2>Privacy</h2>
+      <ul class="list">
+        <li>Location read only during the ride, after consent</li>
+        <li>Nothing is sent unless you report. The server keeps totals, not your route</li>
+        <li>No account, no phone number</li>
+      </ul>
+    </div>
+    <div>
+      <h2>Where it stands</h2>
+      <ul class="list">
+        <li>Working passenger page and scorecard</li>
+        <li>Tried with simulated GPS only</li>
+        <li>Not yet ridden in a real bus</li>
+        <li>Speed limits: three placeholders, not the notified limits</li>
+        <li>GPS may be weak in aisle seats</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" aria-labelledby="deploy">
+  <div class="wrap">
+    <h2 id="deploy">Who deploys, what it costs</h2>
+    <dl class="deploy">
+      <div><dt>Who</dt><dd>State road transport corporation or private operator</dd></div>
+      <div><dt>Per seat row</dt><dd>One sticker, under ₹10 <small>Estimate, not a quote</small></dd></div>
+      <div><dt>Fitted to the bus</dt><dd>Nothing</dd></div>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer class="wrap">
+  <p>Road Safety Hackathon 2027, IIT Madras · Theme 1</p>
+  <p><a href="https://github.com/AK-deploy/dheere-bolo">Code on GitHub</a></p>
+</footer>
+</body>
+</html>

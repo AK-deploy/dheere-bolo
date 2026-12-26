@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dheere Bolo</title>
+<style>
+  :root{color-scheme:light dark}
+  body{margin:0;font:17px/1.4 -apple-system,system-ui,sans-serif;background:#161b33;color:#f6ecd4;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+  main{box-sizing:border-box;width:min(460px,100%);padding:20px 18px 40px}
+  h1{font-size:26px;margin:6px 0 2px}.sub{opacity:.8;margin:0 0 16px}
+  .dial{border-radius:24px;padding:26px 16px;text-align:center;background:#20274a;transition:background .3s}
+  .dial.over{background:#a3261c}.dial.ok{background:#1f5a3a}
+  .speed{font-size:104px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+  .unit{opacity:.8}.limit{margin-top:10px;font-size:19px}
+  .say{font-size:30px;font-weight:800;margin-top:10px;min-height:38px}
+  button,select{font:inherit;border-radius:14px;border:0;padding:14px 16px;width:100%;margin-top:12px}
+  button{background:#f2b95c;color:#1c1c22;font-weight:700}button[disabled]{opacity:.4}
+  button.quiet{background:#2c3562;color:#f6ecd4;font-weight:500}
+  select{background:#2c3562;color:#f6ecd4}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .note{font-size:14px;opacity:.75;margin-top:14px}
+  .stat{font-size:15px;opacity:.9;margin-top:10px;font-variant-numeric:tabular-nums}
+  a{color:#f2b95c}
+</style>
+<main>
+  <h1>Dheere Bolo</h1>
+  <p class="sub">Bus <b id="bus">?</b> · is it going too fast?</p>
+
+  <div id="dial" class="dial">
+    <div class="speed" id="speed">--</div>
+    <div class="unit">km/h, from this phone's GPS</div>
+    <div class="limit">limit here: <b id="limitText">--</b> km/h</div>
+    <div class="say" id="say"></div>
+  </div>
+
+  <select id="road" aria-label="Kind of road">
+    <option value="80">Highway, undivided or 4-lane (limit used: 80)</option>
+    <option value="100">Expressway (limit used: 100)</option>
+    <option value="60">Inside a town or village (limit used: 60)</option>
+  </select>
+
+  <button id="start">Start watching the speed</button>
+  <button id="report" disabled>Report this ride</button>
+  <div class="row"><button class="quiet" id="export">Download my ride (JSON)</button><a href="scorecard.html" style="display:block;text-align:center;padding:14px 0;margin-top:12px">Operator scorecard</a></div>
+
+  <div class="stat" id="stat">not started</div>
+  <div class="stat" id="result" role="status"></div>
+  <p class="note">Your location is read only while this page is open and only after you allow it. Nothing leaves this phone until you press “Report this ride”, or download or share the ride yourself. A report sends the ride’s GPS points to the server to work out the totals; the server keeps the bus number, the speed limit used, the time and the distance, speed and reading-count totals, not the route and not who sent it. Limits in this first version are a placeholder per road kind, chosen by hand: check them against the notified limits for buses in your state.</p>
+</main>
+<script src="ride.js"></script>
+<script>
+(() => {
+  const q = new URLSearchParams(location.search);
+  const bus = (q.get('bus') || 'unknown').slice(0, 20);
+  const $ = (id) => document.getElementById(id);
+  $('bus').textContent = bus;
+  const ride = new Ride({ bus, limit: Number($('road').value) });
+  let watch = null, sent = false;
+  const draw = () => {
+    const s = ride.summary();
+    $('limitText').textContent = ride.limit;
+    $('speed').textContent = s.lastKmh === null ? '--' : Math.round(s.lastKmh);
+    $('dial').className = 'dial ' + (s.lastKmh === null ? '' : s.overNow ? 'over' : 'ok');
+    $('say').textContent = s.overForS >= 30 ? 'Dheere bolo!' : '';
+    $('report').disabled = sent || s.goodFixes < 5;
+    $('stat').textContent = watch === null ? 'not started'
+      : `${s.goodFixes} good readings, ${s.badFixes} thrown away (weak GPS) · ${s.km.toFixed(2)} km, ${s.kmOver.toFixed(2)} km over the limit · top ${Math.round(s.maxKmh)} km/h`;
+  };
+  $('road').onchange = () => { ride.limit = Number($('road').value); draw(); };
+  $('start').onclick = () => {
+    if (!navigator.geolocation) { $('stat').textContent = 'This phone has no GPS access in the browser.'; return; }
+    $('start').disabled = true;
+    watch = navigator.geolocation.watchPosition(
+      (p) => { ride.push({ t: p.timestamp, lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, speed: p.coords.speed }); draw(); },
+      (e) => { $('stat').textContent = 'No reading: ' + e.message; },
+      { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 },
+    );
+    draw();
+  };
+  const save = () => {
+    const all = JSON.parse(localStorage.getItem('dheere-bolo-reports') || '[]');
+    all.push(ride.report());
+    localStorage.setItem('dheere-bolo-reports', JSON.stringify(all));
+  };
+  // The server takes at most 3000 points: on a long ride send every nth one.
+  const send = async (r) => {
+    const step = Math.ceil(r.trace.length / 3000);
+    const trace = r.trace.filter((_, i) => i % step === 0)
+      .map((f) => ({ t: f.t, lat: +f.lat.toFixed(6), lon: +f.lon.toFixed(6), acc: f.acc, kmh: f.kmh }));
+    try {
+      const res = await fetch('/api/reports', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bus: r.bus, limit: r.limit, trace }), signal: AbortSignal.timeout?.(20000),
+      });
+      return res.status === 201;
+    } catch { return false; }
+  };
+  $('report').onclick = async () => {
+    sent = true; $('report').disabled = true;
+    save();
+    const r = ride.report();
+    const text = `Dheere Bolo report. Bus ${r.bus}, ${new Date(r.from).toLocaleString()}. ${r.kmOver.toFixed(2)} of ${r.km.toFixed(2)} km above ${r.limit} km/h, top ${Math.round(r.maxKmh)} km/h. ${r.goodFixes} GPS readings.`;
+    const sending = send(r); // start now: the share sheet can stay open for long
+    if (navigator.share) { try { await navigator.share({ title: 'Dheere Bolo', text }); } catch {} }
+    const ok = await sending;
+    sent = ok; // one report per ride on the server; a failed send can be tried again
+    $('result').textContent = (ok ? "Sent to the operator's scorecard. " : 'Saved on this phone only. ') + text;
+    $('report').disabled = sent;
+  };
+  $('export').onclick = () => {
+    const blob = new Blob([JSON.stringify(ride.report(), null, 1)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `dheere-bolo-${bus}-${Date.now()}.json`; a.click();
+  };
+  draw();
+})();
+</script>
+</html>

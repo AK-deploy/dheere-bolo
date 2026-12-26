@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dheere Bolo sticker</title>
+<style>
+  @page { size: A6 landscape; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #e9e7e2; color: #1c1c22; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; }
+  form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; justify-content: center; margin-bottom: 16px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; flex: 0 1 260px; }
+  input, button { font: inherit; font-size: 16px; min-height: 44px; border-radius: 8px; border: 2px solid #1c1c22; padding: 8px 14px; }
+  input { background: #fff; color: #1c1c22; width: 100%; text-transform: uppercase; }
+  button { background: #1c1c22; color: #f6ecd4; font-weight: 700; cursor: pointer; }
+  #note { flex-basis: 100%; text-align: center; font-size: 14px; }
+  #note:empty { display: none; }
+
+  /* The sticker is laid out at its true size and scaled down on narrow screens. */
+  #frame { margin: 0 auto; overflow: hidden; }
+  #sticker {
+    width: 148mm; height: 105mm; transform-origin: 0 0;
+    background: #f2b95c; border-radius: 6mm; padding: 6mm;
+    display: grid; grid-template-columns: 1fr 52mm; grid-template-rows: 1fr auto; column-gap: 5mm; row-gap: 3mm;
+    overflow: hidden;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .words { display: flex; flex-direction: column; justify-content: center; gap: 6mm; min-width: 0; }
+  h1 { font-size: 23pt; text-wrap: balance; line-height: 1.08; font-weight: 800; letter-spacing: -0.01em; }
+  .hi, .te { font-weight: 700; line-height: 1.4; }
+  .hi { font-size: 15pt; }
+  .te { font-size: 12.5pt; }
+  .side { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3mm; }
+  #qr { width: 52mm; height: 52mm; background: #f6ecd4; border-radius: 2mm; overflow: hidden; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11pt; font-weight: 700; }
+  #qr svg { display: block; width: 100%; height: 100%; }
+  #qr span { padding: 4mm; }
+  .buslabel { font-size: 9pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; }
+  #busno { font-size: 26pt; font-weight: 900; line-height: 1.1; text-align: center; max-width: 100%; white-space: nowrap; min-height: 1.1em; }
+  .foot { grid-column: 1 / -1; border-top: 0.5mm solid #1c1c22; padding-top: 2.5mm; font-size: 10pt; font-weight: 600; text-align: center; }
+
+  @media print {
+    body { background: none; padding: 0; }
+    form { display: none; }
+    #frame { width: 148mm !important; height: 105mm !important; margin: 0; }
+    #sticker { transform: none !important; border-radius: 6mm; break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<form id="form">
+  <label for="bus">Bus number
+    <input id="bus" name="bus" maxlength="20" pattern="[A-Za-z0-9\-]*" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TS09Z1234">
+  </label>
+  <button type="button" id="print">Print</button>
+  <p id="note" role="status"></p>
+</form>
+
+<div id="frame">
+  <main id="sticker">
+    <div class="words">
+      <h1>Is this bus going too fast?<br>Scan. Speak up.</h1>
+      <p class="hi" lang="hi">क्या यह बस बहुत तेज़ चल रही है?<br>स्कैन करें। धीरे बोलो।</p>
+      <p class="te" lang="te">ఈ బస్సు చాలా వేగంగా వెళ్తోందా?<br>స్కాన్ చేయండి. నెమ్మదిగా అని చెప్పండి.</p>
+    </div>
+    <div class="side">
+      <div id="qr"></div>
+      <div class="buslabel">Bus</div>
+      <div id="busno"></div>
+    </div>
+    <p class="foot">No app. No account. Your phone shows the real speed.</p>
+  </main>
+</div>
+
+<script src="vendor/qrcode.js"></script>
+<script>
+(function () {
+  var input = document.getElementById('bus');
+  var qrBox = document.getElementById('qr');
+  var busNo = document.getElementById('busno');
+  var note = document.getElementById('note');
+  var sticker = document.getElementById('sticker');
+  var frame = document.getElementById('frame');
+
+  function clean(v) { return v.replace(/[^A-Za-z0-9-]/g, '').slice(0, 20).toUpperCase(); }
+
+  function fitNumber() {
+    busNo.style.fontSize = '';
+    var max = qrBox.offsetWidth;
+    if (busNo.scrollWidth > max) {
+      var size = parseFloat(getComputedStyle(busNo).fontSize);
+      busNo.style.fontSize = Math.floor(size * max / busNo.scrollWidth) + 'px';
+    }
+  }
+
+  function draw() {
+    var bus = clean(input.value);
+    busNo.textContent = bus;
+    fitNumber();
+    var hosted = location.protocol !== 'file:';
+    note.textContent = hosted ? '' : 'Opened as a file: the QR code holds a relative address. Host this page for the code to work.';
+    if (!bus) {
+      qrBox.innerHTML = '<span>Enter the bus number above</span>';
+      return;
+    }
+    var target = new URL('ride.html', location.href);
+    var text = (hosted ? location.origin + target.pathname : 'ride.html') + '?bus=' + encodeURIComponent(bus);
+    var qr = qrcode(0, 'M');
+    qr.addData(text);
+    qr.make();
+    var n = qr.getModuleCount(), q = 4, size = n + q * 2, d = '';
+    for (var r = 0; r < n; r++)
+      for (var c = 0; c < n; c++)
+        if (qr.isDark(r, c)) d += 'M' + (c + q) + ' ' + (r + q) + 'h1v1h-1z';
+    qrBox.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + size + ' ' + size + '" shape-rendering="crispEdges" role="img" aria-label="QR code for bus ' + bus + '"><rect width="' + size + '" height="' + size + '" fill="#f6ecd4"/><path d="' + d + '" fill="#1c1c22"/></svg>';
+  }
+
+  function scale() {
+    var w = sticker.offsetWidth, h = sticker.offsetHeight;
+    var k = Math.min(1.6, document.body.clientWidth > 0 ? (document.body.clientWidth - 32) / w : 1);
+    sticker.style.transform = 'scale(' + k + ')';
+    frame.style.width = w * k + 'px';
+    frame.style.height = h * k + 'px';
+  }
+
+  input.value = clean(new URLSearchParams(location.search).get('bus') || '');
+  input.addEventListener('input', function () {
+    var v = clean(input.value);
+    if (v !== input.value) input.value = v;
+    draw();
+  });
+  document.getElementById('form').addEventListener('submit', function (e) { e.preventDefault(); });
+  document.getElementById('print').addEventListener('click', function () { window.print(); });
+  window.addEventListener('resize', scale);
+  draw();
+  scale();
+})();
+</script>
+</body>
+</html>
