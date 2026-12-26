@@ -35,6 +35,8 @@
           if (f.t - base.t >= 4000) break;
         }
         kmh = (metres(base, f) / ((f.t - base.t) / 1000)) * 3.6;
+        // Under three seconds of positions is too little to trust: show nothing yet rather than a spike.
+        if (f.t - base.t < 3000) kmh = null;
         // A gap of more than 30 s means the phone slept: do not invent the speed in between.
         if (dt > 30) { kmh = null; d = 0; }
       }
