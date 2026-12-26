@@ -24,7 +24,7 @@ An intercity bus driver races on a rural highway. The passengers know and say no
 - "Report" stores the ride on the phone and sends it to the server. If the send fails, the ride stays on the phone and can be sent again.
 - `server.js` (Node, built-in modules only) serves the pages and takes reports at `POST /api/reports`. It recomputes distance, distance above the limit and top speed from the trace with the same `ride.js`, ignoring any totals the phone sends. A ride longer than 3000 points is thinned before sending, so its server totals can differ a little from the phone's.
 - The server stores one line per report in `DATA_DIR/reports.jsonl`: an id, the time received, bus, limit, start and end time, distance, distance above the limit, top speed and reading counts. It does not store the route or the IP address. Addresses are held in memory only, to limit each to 20 reports an hour.
-- `scorecard.html` shows all reports sent to the server (`GET /api/scorecard`), and separately the rides stored on the device and ride files added by hand. Without the server it shows only the device part.
+- `scorecard.html` shows all reports sent to the server (`GET /api/scorecard`), worst bus first.
 
 ## 4. Setup and run
 
