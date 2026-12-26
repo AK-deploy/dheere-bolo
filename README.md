@@ -57,12 +57,13 @@ npm test                     # server checks and the speed and distance arithmet
 
 ## 7. Demo and pitch links
 
-- Idea document and pitch deck: submitted with this entry.
-- Demo video: not made.
+- Live: https://dheere-bolo.onrender.com (free server: the first load after a quiet spell can take a minute)
+- Code: https://github.com/AK-deploy/dheere-bolo
+- Idea document, pitch deck and demo video: submitted with this entry. The video shows the software with simulated GPS, not a real bus ride.
 
 ## 8. Team
 
-Asish Kumar, Hyderabad (solo).
+Asish Kumar and Akash Kumar.
 
 ## Credits
 
