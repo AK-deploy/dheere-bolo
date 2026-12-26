@@ -28,18 +28,19 @@ function totals(body) {
   if (!body || typeof body !== 'object') return 'body must be a JSON object';
   const { bus, limit, trace } = body;
   if (typeof bus !== 'string' || !/^[A-Za-z0-9-]{1,20}$/.test(bus)) return 'bad bus number';
-  if (![60, 80, 100].includes(limit)) return 'limit must be 60, 80 or 100';
+  if (![60, 90, 100].includes(limit)) return 'limit must be 60, 90 or 100';
   if (!Array.isArray(trace) || trace.length < 5 || trace.length > 3000) return 'trace must have 5 to 3000 points';
   const ride = new Ride({ bus, limit });
   let last = -Infinity;
   for (const p of trace) {
     if (!p || !num(p.t) || !num(p.lat) || !num(p.lon) || !num(p.acc) || p.acc < 0) return 'bad trace point';
     if (p.kmh != null && !(num(p.kmh) && p.kmh >= 0)) return 'bad speed';
+    if (p.limit != null && ![60, 90, 100].includes(p.limit)) return 'limit must be 60, 90 or 100';
     if (Math.abs(p.lat) > 90 || Math.abs(p.lon) > 180) return 'position out of range';
     // 8.64e15 is the largest time a JavaScript Date can hold.
     if (p.t <= last || p.t < 0 || p.t > 8.64e15) return 'times must increase';
     last = p.t;
-    ride.push({ t: p.t, lat: p.lat, lon: p.lon, acc: p.acc, speed: p.kmh == null ? null : p.kmh / 3.6 });
+    ride.push({ t: p.t, lat: p.lat, lon: p.lon, acc: p.acc, speed: p.kmh == null ? null : p.kmh / 3.6, limit: p.limit ?? undefined });
   }
   const r = ride.report();
   if (r.goodFixes < 5) return 'fewer than 5 usable readings';

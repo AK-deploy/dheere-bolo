@@ -2,27 +2,38 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#161b33">
 <title>Dheere Bolo: scorecard</title>
 <style>
+  @font-face{font-family:Overpass;font-weight:600;font-display:swap;src:url(fonts/overpass-latin-600-normal.woff2) format("woff2")}
+  @font-face{font-family:Overpass;font-weight:800;font-display:swap;src:url(fonts/overpass-latin-800-normal.woff2) format("woff2")}
+  @font-face{font-family:Overpass;font-weight:900;font-display:swap;src:url(fonts/overpass-latin-900-normal.woff2) format("woff2")}
   *{box-sizing:border-box}
-  body{margin:0;font:16px/1.4 -apple-system,system-ui,sans-serif;background:#fffaf1;color:#1c1c22}
-  main{max-width:860px;margin:0 auto;padding:26px 18px 50px}
-  header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:18px}
-  h1{font-size:30px;margin:0;letter-spacing:-.5px}
-  .since{font-size:13px;color:#7a7468;font-variant-numeric:tabular-nums}
-  .row{display:grid;grid-template-columns:minmax(110px,1.3fr) 2.4fr 64px 64px 56px;gap:12px;align-items:center;padding:14px 4px;border-bottom:1px solid #e8dcc6;font-variant-numeric:tabular-nums}
-  .row.head{font-size:12px;color:#7a7468;padding:6px 4px;border-bottom:2px solid #1c1c22}
-  .bus{font-weight:800;font-size:18px;letter-spacing:.3px}
-  .bar{height:14px;border-radius:7px;background:#eadfca;overflow:hidden;position:relative}
-  .bar i{display:block;height:100%;background:#a3261c;border-radius:7px}
-  .pct{font-weight:800;font-size:18px;text-align:right}
+  body{margin:0;min-height:100vh;font:600 16px/1.3 Overpass,-apple-system,system-ui,sans-serif;color:#14172b;
+    background:#161b33 radial-gradient(1200px 500px at 50% -10%,#2c376b,#161b33 70%)}
+  main{max-width:820px;margin:0 auto;padding:44px 16px 60px}
+  /* A sheet pinned to the depot's notice board. */
+  .sheet{position:relative;background:#f6ecd4;border-radius:5px;padding:30px 26px 22px;transform:rotate(-.5deg);box-shadow:10px 14px 0 #0b0e22}
+  .sheet::before{content:"";position:absolute;left:50%;top:-11px;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:#d21f1b;box-shadow:0 3px 0 #0005,inset -3px -3px 0 #0003}
+  header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:14px}
+  h1{font-weight:900;font-size:34px;margin:0;letter-spacing:-.5px}
+  .since{font-size:13px;color:#6f6857;font-variant-numeric:tabular-nums}
+  .row{display:grid;grid-template-columns:max-content 1fr 62px 62px 46px;gap:14px;align-items:center;padding:13px 0;border-top:1.5px solid #d9cdb1;font-variant-numeric:tabular-nums}
+  .row.head{font-size:12px;color:#6f6857;border-top:0;padding:2px 0 6px;letter-spacing:.3px}
+  .plate{background:#f5c518;color:#111;border:2px solid #111;border-radius:5px;padding:2px 8px 0;font-weight:800;letter-spacing:1px;font-size:16px;white-space:nowrap}
+  .bar{height:16px;border-radius:8px;background:#e4d7b8;overflow:hidden}
+  .bar i{display:block;height:100%;background:#d21f1b;border-radius:8px}
+  .pct{font-weight:900;font-size:24px;text-align:right;line-height:1}
+  .pct small{font-size:13px;font-weight:800}
   .num{text-align:right}
-  .empty{padding:60px 0;text-align:center;color:#7a7468;font-size:18px}
-  @media (max-width:520px){.row{grid-template-columns:1.2fr 1.6fr 54px 48px}.row .rides{display:none}}
+  .empty{padding:46px 0 34px;text-align:center;color:#6f6857;font-size:18px}
+  @media (max-width:520px){.row{grid-template-columns:max-content 1fr 58px 44px;gap:10px}.row .rides{display:none}.sheet{padding:28px 16px 18px}}
 </style>
 <main>
-  <header><h1>Scorecard</h1><span class="since" id="since"></span></header>
-  <div id="out" aria-live="polite"></div>
+  <div class="sheet">
+    <header><h1>Scorecard</h1><span class="since" id="since"></span></header>
+    <div id="out" aria-live="polite"></div>
+  </div>
 </main>
 <script>
 (async () => {
@@ -30,13 +41,13 @@
   const safe = (s) => String(s).replace(/[<>&"]/g, '');
   let data = null;
   try { const r = await fetch('/api/scorecard'); if (r.ok) data = await r.json(); } catch {}
-  if (!data) { out.innerHTML = '<div class="empty">Scorecard needs the server.</div>'; return; }
+  if (!data) { out.innerHTML = '<div class="empty">Needs the server.</div>'; return; }
   document.getElementById('since').textContent = 'since ' + new Date(data.since).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   if (!data.buses.length) { out.innerHTML = '<div class="empty">No reports yet.</div>'; return; }
-  out.innerHTML = '<div class="row head"><span>Bus</span><span>Distance over the limit</span><span class="num">%</span><span class="num">Top km/h</span><span class="num rides">Rides</span></div>' +
+  out.innerHTML = '<div class="row head"><span>Bus</span><span>Distance over the limit</span><span class="num"></span><span class="num">Top km/h</span><span class="num rides">Rides</span></div>' +
     data.buses.map((b) => {
       const pct = Math.round(100 * b.shareOver);
-      return `<div class="row"><span class="bus">${safe(b.bus)}</span><span class="bar" title="${b.kmOver.toFixed(1)} of ${b.km.toFixed(1)} km"><i style="width:${pct}%"></i></span><span class="pct">${pct}</span><span class="num">${Math.round(b.maxKmh)}</span><span class="num rides">${b.rides}</span></div>`;
+      return `<div class="row"><span class="plate">${safe(b.bus)}</span><span class="bar" title="${b.kmOver.toFixed(1)} of ${b.km.toFixed(1)} km"><i style="width:${pct}%"></i></span><span class="pct">${pct}<small>%</small></span><span class="num">${Math.round(b.maxKmh)}</span><span class="num rides">${b.rides}</span></div>`;
     }).join('');
 })();
 </script>

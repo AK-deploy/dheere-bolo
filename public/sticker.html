@@ -5,19 +5,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dheere Bolo sticker</title>
 <style>
+  @font-face{font-family:Overpass;font-weight:600;font-display:swap;src:url(fonts/overpass-latin-600-normal.woff2) format("woff2")}
+  @font-face{font-family:Overpass;font-weight:800;font-display:swap;src:url(fonts/overpass-latin-800-normal.woff2) format("woff2")}
+  @font-face{font-family:Overpass;font-weight:900;font-display:swap;src:url(fonts/overpass-latin-900-normal.woff2) format("woff2")}
   @page { size: A6 landscape; margin: 0; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #e9e7e2; color: #1c1c22; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 16px; }
-  form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; justify-content: center; margin-bottom: 16px; }
-  label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; flex: 0 1 260px; }
-  input, button { font: inherit; font-size: 16px; min-height: 44px; border-radius: 8px; border: 2px solid #1c1c22; padding: 8px 14px; }
-  input { background: #fff; color: #1c1c22; width: 100%; text-transform: uppercase; }
-  button { background: #1c1c22; color: #f6ecd4; font-weight: 700; cursor: pointer; }
-  #note { flex-basis: 100%; text-align: center; font-size: 14px; }
+  body { background: #161b33 radial-gradient(1200px 500px at 50% -10%, #2c376b, #161b33 70%); min-height: 100vh; color: #14172b; font-family: Overpass, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-weight: 600; padding: 28px 16px; }
+  form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; margin-bottom: 26px; }
+  input, button { font: inherit; min-height: 50px; }
+  /* The bus number is typed straight onto a number plate. */
+  input { background: #f5c518; color: #111; border: 3px solid #111; border-radius: 8px; padding: 8px 14px 4px; width: 250px; font-weight: 800; font-size: 24px; letter-spacing: 2px; text-align: center; text-transform: uppercase; box-shadow: 0 4px 0 #0006; }
+  input::placeholder { color: #1116; }
+  button { background: #f2b95c; color: #14172b; border: 0; border-radius: 14px; padding: 10px 26px 7px; font-weight: 900; font-size: 20px; cursor: pointer; box-shadow: 0 4px 0 #0007; }
+  button:active { transform: translateY(3px); box-shadow: 0 1px 0 #0007; }
+  input:focus-visible, button:focus-visible { outline: 3px solid #f6ecd4; outline-offset: 3px; }
+  #note { flex-basis: 100%; text-align: center; font-size: 14px; color: #f6ecd4; }
   #note:empty { display: none; }
 
   /* The sticker is laid out at its true size and scaled down on narrow screens. */
-  #frame { margin: 0 auto; overflow: hidden; }
+  #frame { margin: 0 auto; overflow: hidden; border-radius: 12px; box-shadow: 10px 14px 0 #0b0e22; }
   #sticker {
     width: 148mm; height: 105mm; transform-origin: 0 0;
     background: #f2b95c; border-radius: 6mm; padding: 6mm;
@@ -26,7 +32,7 @@
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
   .words { display: flex; flex-direction: column; justify-content: center; gap: 6mm; min-width: 0; }
-  h1 { font-size: 23pt; text-wrap: balance; line-height: 1.08; font-weight: 800; letter-spacing: -0.01em; }
+  h1 { font-size: 24pt; text-wrap: balance; line-height: 1.04; font-weight: 900; letter-spacing: -0.015em; }
   .hi, .te { font-weight: 700; line-height: 1.4; }
   .hi { font-size: 15pt; }
   .te { font-size: 12.5pt; }
@@ -34,23 +40,21 @@
   #qr { width: 52mm; height: 52mm; background: #f6ecd4; border-radius: 2mm; overflow: hidden; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 11pt; font-weight: 700; }
   #qr svg { display: block; width: 100%; height: 100%; }
   #qr span { padding: 4mm; }
-  .buslabel { font-size: 9pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; }
-  #busno { font-size: 26pt; font-weight: 900; line-height: 1.1; text-align: center; max-width: 100%; white-space: nowrap; min-height: 1.1em; }
+  #busno { font-size: 22pt; font-weight: 800; letter-spacing: 0.06em; line-height: 1; text-align: center; max-width: 100%; white-space: nowrap; min-height: 1.1em; background: #f5c518; border: 0.7mm solid #111; border-radius: 1.6mm; padding: 1.8mm 3mm 0.6mm; }
+  #busno:empty { visibility: hidden; }
   .foot { grid-column: 1 / -1; border-top: 0.5mm solid #1c1c22; padding-top: 2.5mm; font-size: 10pt; font-weight: 600; text-align: center; }
 
   @media print {
-    body { background: none; padding: 0; }
+    body { background: none; padding: 0; min-height: 0; }
     form { display: none; }
-    #frame { width: 148mm !important; height: 105mm !important; margin: 0; }
+    #frame { width: 148mm !important; height: 105mm !important; margin: 0; box-shadow: none; border-radius: 0; }
     #sticker { transform: none !important; border-radius: 6mm; break-inside: avoid; }
   }
 </style>
 </head>
 <body>
 <form id="form">
-  <label for="bus">Bus number
-    <input id="bus" name="bus" maxlength="20" pattern="[A-Za-z0-9\-]*" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="TS09Z1234">
-  </label>
+  <input id="bus" name="bus" aria-label="Bus number" maxlength="20" pattern="[A-Za-z0-9\-]*" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BUS NUMBER">
   <button type="button" id="print">Print</button>
   <p id="note" role="status"></p>
 </form>
@@ -64,7 +68,6 @@
     </div>
     <div class="side">
       <div id="qr"></div>
-      <div class="buslabel">Bus</div>
       <div id="busno"></div>
     </div>
     <p class="foot">No app. No account. Your phone shows the real speed.</p>
@@ -85,8 +88,8 @@
 
   function fitNumber() {
     busNo.style.fontSize = '';
-    var max = qrBox.offsetWidth;
-    if (busNo.scrollWidth > max) {
+    var max = qrBox.offsetWidth - 28;
+    if (busNo.scrollWidth > max + 28) {
       var size = parseFloat(getComputedStyle(busNo).fontSize);
       busNo.style.fontSize = Math.floor(size * max / busNo.scrollWidth) + 'px';
     }
@@ -99,7 +102,7 @@
     var hosted = location.protocol !== 'file:';
     note.textContent = hosted ? '' : 'Opened as a file: the QR code holds a relative address. Host this page for the code to work.';
     if (!bus) {
-      qrBox.innerHTML = '<span>Enter the bus number above</span>';
+      qrBox.innerHTML = '<span>Bus number?</span>';
       return;
     }
     var target = new URL('ride.html', location.href);

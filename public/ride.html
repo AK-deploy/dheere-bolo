@@ -1,113 +1,194 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d1230">
 <title>Dheere Bolo</title>
 <style>
-  :root{color-scheme:dark}
-  *{box-sizing:border-box}
-  body{margin:0;font:17px/1.35 -apple-system,system-ui,sans-serif;background:#161b33;color:#f6ecd4;min-height:100vh;min-height:100dvh;display:flex;justify-content:center}
-  main{width:min(440px,100%);padding:16px 16px 22px;display:flex;flex-direction:column;gap:12px}
-  .bus{display:flex;justify-content:space-between;align-items:baseline;font-size:15px;opacity:.85}
-  .bus b{font-size:17px;letter-spacing:.5px}
-  .dial{flex:1;min-height:300px;border-radius:28px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#20274a;transition:background .35s}
-  .dial.ok{background:#1f5a3a}.dial.over{background:#a3261c}
-  .speed{font-size:min(42vw,170px);font-weight:800;line-height:.95;font-variant-numeric:tabular-nums;letter-spacing:-3px}
-  .unit{opacity:.8;font-size:16px}
-  .limit{margin-top:14px;border:2px solid currentColor;border-radius:99px;padding:3px 16px;font-weight:700}
-  .say{font-size:32px;font-weight:800;min-height:42px;margin-top:10px}
-  .roads{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-  .roads button{background:#2c3562;color:#f6ecd4;border:0;border-radius:14px;padding:10px 4px;font:inherit;font-size:14px;line-height:1.2}
-  .roads button b{display:block;font-size:20px}
-  .roads button[aria-pressed=true]{background:#f6ecd4;color:#161b33}
-  .go{font:inherit;font-weight:800;font-size:20px;border:0;border-radius:18px;padding:18px;background:#f2b95c;color:#1c1c22}
-  .go[disabled]{opacity:.4}.go[hidden]{display:none}
-  .foot{min-height:22px;text-align:center;font-size:14px;opacity:.8;font-variant-numeric:tabular-nums}
-  button:focus-visible{outline:3px solid #f2b95c;outline-offset:2px}
-</style>
-<main>
-  <div class="bus"><span>Dheere Bolo</span><b id="bus">?</b></div>
+  @font-face{font-family:Overpass;font-weight:600;font-display:swap;src:url(fonts/overpass-latin-600-normal.woff2) format("woff2")}
+  @font-face{font-family:Overpass;font-weight:800;font-display:swap;src:url(fonts/overpass-latin-800-normal.woff2) format("woff2")}
+  @font-face{font-family:Overpass;font-weight:900;font-display:swap;src:url(fonts/overpass-latin-900-normal.woff2) format("woff2")}
+  :root{color-scheme:dark;--cream:#f6ecd4;--amber:#f2b95c;--ink:#14172b}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{margin:0;font:600 16px/1.2 Overpass,-apple-system,system-ui,sans-serif;color:var(--cream);background:#0d1230;overflow:hidden}
 
-  <div id="dial" class="dial" aria-live="polite">
+  /* The place: a road at night, seen from the bus. The sky tells the state. */
+  main{position:relative;height:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overflow:hidden;isolation:isolate}
+  .sky{position:absolute;inset:0;z-index:-3;background:linear-gradient(#0d1230 0,#1a2250 38%,#2c376b 54%);transition:opacity .6s}
+  .sky.red{background:linear-gradient(#2a0907 0,#6d1712 38%,#a3261c 54%);opacity:0}
+  .over .sky.red{opacity:1}
+  .sky::before{content:"";position:absolute;inset:0 0 50% 0;background:
+    radial-gradient(1.6px 1.6px at 12% 18%,#fff8 99%,#0000),radial-gradient(1.4px 1.4px at 31% 9%,#fff7 99%,#0000),
+    radial-gradient(1.8px 1.8px at 68% 14%,#fff9 99%,#0000),radial-gradient(1.2px 1.2px at 84% 30%,#fff6 99%,#0000),
+    radial-gradient(1.5px 1.5px at 47% 27%,#fff6 99%,#0000),radial-gradient(1.3px 1.3px at 6% 41%,#fff5 99%,#0000),
+    radial-gradient(1.6px 1.6px at 93% 8%,#fff7 99%,#0000)}
+  .hills{position:absolute;left:0;right:0;top:44%;height:11%;z-index:-2}
+  .hills path{transition:fill .6s}
+  .over .hills .far{fill:#4d100d}.over .hills .near{fill:#35090a}
+  .ground{position:absolute;left:0;right:0;bottom:0;top:54%;z-index:-2;background:#10121f;overflow:hidden;transition:background .6s;perspective:260px;perspective-origin:50% 0%}
+  .over .ground{background:#1d0a0b}
+  .plane{position:absolute;left:50%;bottom:0;width:420px;height:2600px;margin-left:-210px;transform-origin:50% 100%;transform:rotateX(82deg);
+    background:#20222f;border-left:7px solid var(--cream);border-right:7px solid var(--cream)}
+  .plane::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:9px;margin-left:-4.5px;
+    background:repeating-linear-gradient(to bottom,var(--cream) 0 70px,transparent 70px 170px);
+    animation:run var(--dur,1s) linear infinite;animation-play-state:var(--play,paused)}
+  @keyframes run{to{background-position-y:170px}}
+  .ground::after{content:"";position:absolute;inset:0;background:linear-gradient(#10121f 0,#10121f00 18%,#0b0d1800 52%,#0b0d18d9 86%)}
+  .over .ground::after{background:linear-gradient(#1d0a0b 0,#1d0a0b00 18%,#14060700 52%,#140607d9 86%)}
+
+  header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .plate{background:#f5c518;color:#111;border:2.5px solid #111;border-radius:6px;padding:3px 10px 1px;font-weight:800;font-size:18px;letter-spacing:1.5px;box-shadow:0 2px 0 #0006}
+  .mark{font-size:14px;opacity:.75;letter-spacing:.3px}
+
+  .read{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:0;padding-bottom:8%}
+  .speed{font-weight:900;font-size:min(46vw,230px,30vh);line-height:.86;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-shadow:0 6px 0 #0003}
+  .unit{font-size:15px;opacity:.8;letter-spacing:1px;margin-top:2px}
+  .say{margin:14px 0 0;background:var(--amber);color:var(--ink);font-weight:900;font-size:clamp(26px,8vw,38px);padding:6px 18px 2px;border-radius:8px;transform:rotate(-3deg) scale(0);transition:transform .35s cubic-bezier(.3,1.6,.5,1);box-shadow:0 4px 0 #0005}
+  .alarm .say{transform:rotate(-3deg) scale(1)}
+  .ask{text-align:center;font-weight:900;font-size:30px;margin-bottom:22px;text-shadow:0 3px 0 #0006}
+  .picked .ask{display:none}
+  /* Before a road is picked the three signs are the whole screen. */
+  main:not(.picked) .read{display:none}
+  main:not(.picked) .pick{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:6%}
+  main:not(.picked) .sign{width:min(100px,26vw);height:min(100px,26vw);font-size:min(40px,10.4vw)}
+  main:not(.picked) .roads{margin-bottom:0}
+  .picked .read{animation:in .45s ease-out}
+  @keyframes in{from{opacity:0;transform:translateY(14px)}}
+
+  /* Three road signs. Tap the one that matches the road: that is the limit. */
+  .roads{display:flex;justify-content:center;align-items:flex-end;gap:14px;margin-bottom:14px}
+  .roads button{appearance:none;border:0;background:none;color:inherit;font:inherit;padding:0;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;transition:transform .25s,opacity .25s}
+  .sign{width:84px;height:84px;border-radius:50%;background:#fff;border:9px solid #d21f1b;color:#111;display:grid;place-items:center;font-weight:900;font-size:34px;line-height:1;padding-top:3px;box-shadow:0 5px 0 #0006;transition:all .25s}
+  .roads small{font-size:12px;opacity:.85;letter-spacing:.2px;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .roads svg{width:40px;height:16px;display:block}
+  .picked .roads button[aria-pressed=false]{opacity:.55}
+  .picked .roads button[aria-pressed=false] .sign{width:54px;height:54px;border-width:6px;font-size:21px}
+  .picked .roads button[aria-pressed=false] small{display:none}
+  .picked .roads button[aria-pressed=true] .sign{width:96px;height:96px;font-size:40px}
+  .over .roads button[aria-pressed=true] .sign{animation:pulse .9s ease-in-out infinite}
+  @keyframes pulse{50%{transform:scale(1.09);box-shadow:0 0 0 10px #fff3,0 5px 0 #0006}}
+
+  .go{appearance:none;border:0;font:inherit;font-weight:900;font-size:21px;letter-spacing:.3px;border-radius:16px;padding:16px 16px 13px;background:var(--amber);color:var(--ink);box-shadow:0 5px 0 #0006;cursor:pointer}
+  .go[hidden]{display:none}.go[disabled]{opacity:.55;box-shadow:none}
+  .go:active{transform:translateY(3px);box-shadow:0 2px 0 #0006}
+  .foot{min-height:18px;margin:10px 0 0;text-align:center;font-size:13px;opacity:.8;font-variant-numeric:tabular-nums}
+  button:focus-visible{outline:3px solid var(--amber);outline-offset:4px;border-radius:12px}
+  @media (prefers-reduced-motion:reduce){.plane::before,.sign{animation:none!important}}
+</style>
+
+<main id="scene">
+  <div class="sky"></div><div class="sky red"></div>
+  <svg class="hills" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true">
+    <path class="far" fill="#232c5c" d="M0 60V34l34-14 40 16 46-26 52 24 38-14 50 20 44-22 46 18 50-12v56z"/>
+    <path class="near" fill="#161c40" d="M0 60V48l60-14 54 12 62-18 70 20 56-10 98 16v6z"/>
+  </svg>
+  <div class="ground" aria-hidden="true"><div class="plane"></div></div>
+
+  <header><span class="plate" id="bus">?</span><span class="mark">Dheere Bolo</span></header>
+
+  <div class="read">
     <div class="speed" id="speed">--</div>
     <div class="unit">km/h</div>
-    <div class="limit">limit <span id="limitText">80</span></div>
-    <div class="say" id="say"></div>
+    <div class="say" id="say" role="status" aria-live="assertive"></div>
   </div>
 
+  <div class="pick">
+  <div class="ask" id="ask">Which road?</div>
   <div class="roads" id="roads" role="group" aria-label="Road">
-    <button data-limit="80" aria-pressed="true"><b>80</b>Highway</button>
-    <button data-limit="100" aria-pressed="false"><b>100</b>Expressway</button>
-    <button data-limit="60" aria-pressed="false"><b>60</b>Town</button>
+    <button data-limit="60" aria-pressed="false" aria-label="Two-lane road or town: limit 60"><span class="sign">60</span>
+      <small><svg viewBox="0 0 40 16"><rect width="40" height="16" rx="3" fill="#2a2d3d"/><path d="M4 8h32" stroke="#f6ecd4" stroke-width="1.6" stroke-dasharray="5 4"/></svg>Two-lane</small></button>
+    <button data-limit="90" aria-pressed="false" aria-label="Divided highway: limit 90"><span class="sign">90</span>
+      <small><svg viewBox="0 0 40 16"><rect width="40" height="16" rx="3" fill="#2a2d3d"/><rect x="2" y="6.6" width="36" height="2.8" fill="#6fae62"/><path d="M4 3.6h32M4 12.4h32" stroke="#f6ecd4" stroke-width="1.2" stroke-dasharray="5 4"/></svg>Divided</small></button>
+    <button data-limit="100" aria-pressed="false" aria-label="Expressway: limit 100"><span class="sign">100</span>
+      <small><svg viewBox="0 0 40 16"><rect width="40" height="16" rx="3" fill="#2a2d3d"/><rect x="2" y="7" width="36" height="2" fill="#6fae62"/><path d="M4 2.6h32M4 5h32M4 11h32M4 13.4h32" stroke="#f6ecd4" stroke-width=".9" stroke-dasharray="5 4"/></svg>Expressway</small></button>
+  </div>
   </div>
 
-  <button class="go" id="start">Start</button>
   <button class="go" id="report" hidden disabled>Report</button>
-
-  <div class="foot" id="stat">Nothing leaves this phone until you report.</div>
+  <p class="foot" id="stat">Nothing leaves this phone until you report.</p>
 </main>
+
 <script src="ride.js"></script>
 <script>
 (() => {
   const q = new URLSearchParams(location.search);
-  const bus = (q.get('bus') || 'unknown').slice(0, 20);
+  const bus = (q.get('bus') || 'unknown').slice(0, 20).toUpperCase();
   const $ = (id) => document.getElementById(id);
+  const scene = $('scene');
   $('bus').textContent = bus;
-  const ride = new Ride({ bus, limit: 80 });
-  let watching = false, sent = false, note = '';
+  const ride = new Ride({ bus, limit: 90 });
+  let watching = false, sent = false, note = '', buzzed = false;
+  const PENDING = 'dheere-bolo-pending';
+
   const draw = () => {
     const s = ride.summary();
-    $('limitText').textContent = ride.limit;
-    $('speed').textContent = s.lastKmh === null ? '--' : Math.round(s.lastKmh);
-    $('dial').className = 'dial ' + (s.lastKmh === null ? '' : s.overNow ? 'over' : 'ok');
-    $('say').textContent = s.overForS >= 30 ? 'Dheere bolo!' : '';
+    const kmh = s.lastKmh;
+    $('speed').textContent = kmh === null ? '--' : Math.round(kmh);
+    const alarm = s.overForS >= 30;
+    scene.className = (watching ? 'picked ' : '') + (kmh !== null && s.overNow ? 'over ' : '') + (alarm ? 'alarm' : '');
+    $('say').textContent = alarm ? 'Dheere bolo!' : '';
+    if (alarm && !buzzed) { buzzed = true; navigator.vibrate?.([220, 120, 220]); }
+    if (!alarm) buzzed = false;
+    // The road runs at the bus's speed.
+    scene.style.setProperty('--play', kmh && kmh > 3 ? 'running' : 'paused');
+    if (kmh && kmh > 3) scene.style.setProperty('--dur', Math.max(0.16, Math.min(3, 40 / kmh)).toFixed(2) + 's');
+    $('report').hidden = !watching;
     $('report').disabled = sent || s.goodFixes < 5;
-    if (note) $('stat').textContent = note;
-    else if (watching) {
-      $('stat').textContent = s.goodFixes === 0 ? 'Finding GPS…'
-        : `${s.km.toFixed(1)} km · ${s.kmOver.toFixed(1)} over · top ${Math.round(s.maxKmh)}` + (s.badFixes ? ` · ${s.badFixes} weak` : '');
-    }
+    $('stat').textContent = note || (!watching ? 'Nothing leaves this phone until you report.'
+      : s.goodFixes === 0 ? 'Finding GPS…'
+      : `${s.km.toFixed(1)} km` + (s.kmOver >= 0.05 ? `, ${s.kmOver.toFixed(1)} over the limit` : ''));
   };
+
+  const keepAwake = async () => { try { await navigator.wakeLock?.request('screen'); } catch {} };
+  const start = () => {
+    if (!navigator.geolocation) { note = 'No GPS in this browser.'; draw(); return; }
+    watching = true; keepAwake();
+    navigator.geolocation.watchPosition(
+      (p) => { note = note === 'Allow location.' || note === 'No GPS yet.' ? '' : note; ride.push({ t: p.timestamp, lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, speed: p.coords.speed }); draw(); },
+      (e) => { note = e.code === 1 ? 'Allow location.' : 'No GPS yet.'; draw(); },
+      { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 },
+    );
+  };
+  document.addEventListener('visibilitychange', () => { if (watching && document.visibilityState === 'visible') keepAwake(); });
+
   $('roads').onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
     for (const x of $('roads').children) x.setAttribute('aria-pressed', String(x === b));
-    ride.limit = Number(b.dataset.limit); draw();
-  };
-  $('start').onclick = () => {
-    if (!navigator.geolocation) { note = 'No GPS in this browser.'; draw(); return; }
-    watching = true; $('start').hidden = true; $('report').hidden = false;
-    navigator.geolocation.watchPosition(
-      (p) => { ride.push({ t: p.timestamp, lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, speed: p.coords.speed }); draw(); },
-      (e) => { note = e.code === 1 ? 'Allow location to see the speed.' : 'No GPS reading yet.'; draw(); note = ''; },
-      { enableHighAccuracy: true, maximumAge: 1000, timeout: 20000 },
-    );
+    ride.limit = Number(b.dataset.limit);
+    if (!watching) start();
     draw();
   };
-  const save = () => {
-    const all = JSON.parse(localStorage.getItem('dheere-bolo-reports') || '[]');
-    all.push(ride.report());
-    localStorage.setItem('dheere-bolo-reports', JSON.stringify(all));
-  };
-  // The server takes at most 3000 points: on a long ride send every nth one.
-  const send = async (r) => {
-    const step = Math.ceil(r.trace.length / 3000);
-    const trace = r.trace.filter((_, i) => i % step === 0)
-      .map((f) => ({ t: f.t, lat: +f.lat.toFixed(6), lon: +f.lon.toFixed(6), acc: f.acc, kmh: f.kmh }));
+
+  // Reports wait on the phone when there is no signal, and go when it comes back.
+  const post = async (body) => {
     try {
-      const res = await fetch('/api/reports', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ bus: r.bus, limit: r.limit, trace }), signal: AbortSignal.timeout?.(20000),
-      });
-      return res.status === 201;
-    } catch { return false; }
+      const res = await fetch('/api/reports', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout?.(20000) });
+      return res.status === 201 ? 'ok' : res.status >= 400 && res.status < 500 && res.status !== 429 ? 'refused' : 'later';
+    } catch { return 'later'; }
   };
+  const pending = () => JSON.parse(localStorage.getItem(PENDING) || '[]');
+  const flush = async () => {
+    const left = [];
+    for (const body of pending()) if ((await post(body)) === 'later') left.push(body);
+    localStorage.setItem(PENDING, JSON.stringify(left));
+    return left.length;
+  };
+  addEventListener('online', async () => { if (pending().length && (await flush()) === 0 && sent) { note = 'Sent ✓'; draw(); } });
+  flush();
+
   $('report').onclick = async () => {
-    sent = true; $('report').disabled = true; note = 'Sending…'; draw();
-    save();
-    const ok = await send(ride.report());
-    sent = ok; // one report per ride on the server; a failed send can be tried again
-    note = ok ? 'Sent ✓' : 'Saved on this phone. Tap to try again.';
-    $('report').textContent = ok ? 'Reported' : 'Report';
+    const r = ride.report();
+    // The server takes at most 3000 points: on a long ride send every nth one.
+    const step = Math.ceil(r.trace.length / 3000);
+    const trace = r.trace.filter((_, i) => i % step === 0).map((f) => ({ t: f.t, lat: +f.lat.toFixed(6), lon: +f.lon.toFixed(6), acc: f.acc, kmh: f.kmh, limit: f.limit }));
+    const body = { bus: r.bus, limit: r.limit, trace };
+    sent = true; note = 'Sending…'; draw();
+    const res = await post(body);
+    if (res === 'later') localStorage.setItem(PENDING, JSON.stringify([...pending(), body]));
+    if (res === 'refused') sent = false;
+    $('report').textContent = sent ? 'Reported' : 'Report';
+    note = res === 'ok' ? 'Sent ✓' : res === 'later' ? 'Saved. Sends when you are online.' : 'Could not send.';
     draw();
   };
   draw();

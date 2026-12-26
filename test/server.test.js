@@ -21,7 +21,7 @@ after(() => { child.kill(); fs.rmSync(dir, { recursive: true, force: true }); })
 
 // Hand-made positions for the test only: ten seconds and 250 m apart, so 90 km/h.
 const trace = () => Array.from({ length: 7 }, (_, i) => ({ t: i * 10000, lat: 17 + (i * 250) / 111195, lon: 78, acc: 8, kmh: null }));
-const good = () => ({ bus: 'T1', limit: 80, trace: trace() });
+const good = () => ({ bus: 'T1', limit: 60, trace: trace() });
 const post = (body, ip = '10.0.0.1') =>
   fetch(base + '/api/reports', {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip },
@@ -54,7 +54,8 @@ test('invalid reports get 400 and are not stored', async () => {
   const bad = [
     'not json', 'null',
     edit((b) => { b.bus = 'T 1<script>'; }),
-    edit((b) => { b.limit = 90; }),
+    edit((b) => { b.limit = 80; }),
+    edit((b) => { b.trace[3].limit = 70; }),
     edit((b) => { b.trace = b.trace.slice(0, 4); }),
     edit((b) => { b.trace[2].lat = 91; }),
     edit((b) => { b.trace[2].lon = 'x'; }),
@@ -96,4 +97,19 @@ test('static files and headers', async () => {
 test('path traversal is refused', async () => {
   for (const p of ['/../server.js', '/%2e%2e/server.js', '/..%2fserver.js', '/%2e%2e%2fpackage.json', '/..%5cserver.js'])
     assert.strictEqual(await raw(p), 403, p);
+});
+
+test('a road change mid-ride is counted reading by reading', async () => {
+  // 90 km/h throughout: over on the two-lane stretch (60), not on the divided one (90).
+  const pts = Array.from({ length: 13 }, (_, i) => ({ t: i * 10000, lat: 17 + (i * 250) / 111195, lon: 78, acc: 8, kmh: null, limit: i < 7 ? 60 : 90 }));
+  const res = await post({ bus: 'T2', limit: 90, trace: pts }, '10.0.0.5');
+  assert.strictEqual(res.status, 201);
+  const r = await res.json();
+  assert.ok(Math.abs(r.km - 3) < 0.01 && Math.abs(r.kmOver - 1.5) < 0.01, 'over ' + r.kmOver);
+});
+
+test('the typeface is served as a font', async () => {
+  const res = await fetch(base + '/fonts/overpass-latin-900-normal.woff2');
+  assert.strictEqual(res.status, 200);
+  assert.strictEqual(res.headers.get('content-type'), 'font/woff2');
 });
